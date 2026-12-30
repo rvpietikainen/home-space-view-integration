@@ -1,0 +1,208 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home Space View",
+        "description": "Space weather, earthquakes and sky events for automations, and commands for the Home Space View card.",
+        "data": {
+          "location": "Location",
+          "weather_entity": "Weather entity (cloud cover for aurora)",
+          "aurora_min": "Aurora threshold",
+          "quake_world_min": "Earthquakes anywhere from magnitude",
+          "quake_near_km": "Nearby earthquake radius",
+          "quake_near_min": "Nearby earthquakes from magnitude",
+          "flare_min": "Solar flare event from class",
+          "nasa_api_key": "NASA API key"
+        },
+        "data_description": {
+          "location": "Sky events, passes and aurora are computed for this place.",
+          "weather_entity": "Optional. Aurora is only reported possible when cloud cover is at most 60 %.",
+          "aurora_min": "Aurora chance on the horizon at which the binary sensor turns on in the dark.",
+          "flare_min": "The home_space_view_solar_flare event fires for flares from this class.",
+          "nasa_api_key": "DEMO_KEY is enough (CME data is fetched every 3 hours); your own key from api.nasa.gov."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Home Space View is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Space View",
+        "data": {
+          "location": "Location",
+          "weather_entity": "Weather entity (cloud cover for aurora)",
+          "aurora_min": "Aurora threshold",
+          "quake_world_min": "Earthquakes anywhere from magnitude",
+          "quake_near_km": "Nearby earthquake radius",
+          "quake_near_min": "Nearby earthquakes from magnitude",
+          "flare_min": "Solar flare event from class",
+          "nasa_api_key": "NASA API key"
+        },
+        "data_description": {
+          "location": "Sky events, passes and aurora are computed for this place.",
+          "weather_entity": "Optional. Aurora is only reported possible when cloud cover is at most 60 %.",
+          "aurora_min": "Aurora chance on the horizon at which the binary sensor turns on in the dark.",
+          "flare_min": "The home_space_view_solar_flare event fires for flares from this class.",
+          "nasa_api_key": "DEMO_KEY is enough (CME data is fetched every 3 hours); your own key from api.nasa.gov."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "kp_index": {
+        "name": "Kp index"
+      },
+      "geomagnetic_storm": {
+        "name": "Geomagnetic storm (G)"
+      },
+      "radio_blackout": {
+        "name": "Radio blackout (R)"
+      },
+      "solar_radiation_storm": {
+        "name": "Solar radiation storm (S)"
+      },
+      "solar_flare": {
+        "name": "Latest solar flare"
+      },
+      "solar_wind_speed": {
+        "name": "Solar wind speed"
+      },
+      "imf_bz": {
+        "name": "IMF Bz"
+      },
+      "aurora_chance": {
+        "name": "Aurora chance"
+      },
+      "cme_arrival": {
+        "name": "CME arrival"
+      },
+      "earthquake": {
+        "name": "Latest earthquake"
+      },
+      "iss_pass": {
+        "name": "Next visible ISS pass"
+      },
+      "next_eclipse": {
+        "name": "Next eclipse"
+      },
+      "next_launch": {
+        "name": "Next launch"
+      },
+      "command": {
+        "name": "Card command"
+      }
+    },
+    "binary_sensor": {
+      "aurora_visible": {
+        "name": "Aurora possible"
+      },
+      "iss_visible": {
+        "name": "ISS visible"
+      }
+    },
+    "calendar": {
+      "sky_events": {
+        "name": "Sky events"
+      }
+    }
+  },
+  "services": {
+    "show": {
+      "name": "Show on the card",
+      "description": "Flies Home Space View cards to a place, an object or the sky view. Cards follow it when their control_entity is sensor.home_space_view_command.",
+      "fields": {
+        "view": {
+          "name": "View",
+          "description": "earth, sky (from the ground), moon, mars, solar, or a name to search for."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Fly to this place (with longitude). On the Moon or Mars with view moon or mars; in the sky view, the place the sky is seen from."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "East positive."
+        },
+        "zoom": {
+          "name": "Zoom",
+          "description": "Globe: 1 whole planet, 5 a country, 14 about 750 km. Sky: 1 is an 80° field of view."
+        },
+        "text": {
+          "name": "Headline",
+          "description": "Shown at the place with a pulsing marker."
+        },
+        "marker_minutes": {
+          "name": "Marker minutes",
+          "description": "How long the marker stays (default 10)."
+        },
+        "find": {
+          "name": "Find",
+          "description": "A planet, moon, probe, star, galaxy, place or feature to fly to."
+        },
+        "follow": {
+          "name": "Follow",
+          "description": "In the sky view: keep a planet, the Moon or a satellite in view."
+        },
+        "pass": {
+          "name": "Next pass",
+          "description": "In the sky view: jump to the next visible pass of this satellite and follow it."
+        },
+        "time": {
+          "name": "Time",
+          "description": "In the sky view: 22:00, +3h, -1d, an ISO time or now."
+        },
+        "azimuth": {
+          "name": "Azimuth",
+          "description": "In the sky view: direction to look, from north through east."
+        },
+        "altitude": {
+          "name": "Altitude",
+          "description": "In the sky view: how high to look."
+        },
+        "preset": {
+          "name": "Style",
+          "description": "Change the card's style."
+        },
+        "hold": {
+          "name": "Hold",
+          "description": "Seconds before the card may drift back to its home view."
+        },
+        "card": {
+          "name": "Card id",
+          "description": "Only cards with this control_id follow the command."
+        }
+      }
+    }
+  },
+  "selector": {
+    "view": {
+      "options": {
+        "earth": "Earth",
+        "sky": "Sky",
+        "moon": "Moon",
+        "mars": "Mars",
+        "solar": "Solar system"
+      }
+    },
+    "preset": {
+      "options": {
+        "minimal": "Minimal",
+        "full": "Full",
+        "spectacular": "Spectacular",
+        "realistic": "Realistic"
+      }
+    }
+  },
+  "exceptions": {
+    "lat_lon_pair": {
+      "message": "Give both latitude and longitude."
+    },
+    "empty_command": {
+      "message": "The command is empty."
+    }
+  }
+}

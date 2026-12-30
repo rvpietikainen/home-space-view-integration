@@ -1,0 +1,208 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home Space View",
+        "description": "Avaruussää, maanjäristykset ja taivastapahtumat automaatioille, sekä komennot Home Space View -kortille.",
+        "data": {
+          "location": "Sijainti",
+          "weather_entity": "Sääentiteetti (pilvisyys revontulille)",
+          "aurora_min": "Revontulten raja",
+          "quake_world_min": "Järistykset kaikkialla vähintään (magnitudi)",
+          "quake_near_km": "Lähijäristysten säde",
+          "quake_near_min": "Lähijäristykset vähintään (magnitudi)",
+          "flare_min": "Roihutapahtuman raja",
+          "nasa_api_key": "NASA API -avain"
+        },
+        "data_description": {
+          "location": "Taivastapahtumat, ylilennot ja revontulet lasketaan tähän paikkaan.",
+          "weather_entity": "Valinnainen. Revontulet mahdollisia vain, kun pilvisyys on enintään 60 %.",
+          "aurora_min": "Revontulten todennäköisyys horisontissa, josta binäärianturi kytkeytyy päälle pimeällä.",
+          "flare_min": "Tapahtuma home_space_view_solar_flare laukeaa tätä suuremmista roihuista.",
+          "nasa_api_key": "DEMO_KEY riittää (CME-tiedot haetaan 3 tunnin välein); oma avain api.nasa.gov:sta."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Home Space View on jo asennettu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Space View",
+        "data": {
+          "location": "Sijainti",
+          "weather_entity": "Sääentiteetti (pilvisyys revontulille)",
+          "aurora_min": "Revontulten raja",
+          "quake_world_min": "Järistykset kaikkialla vähintään (magnitudi)",
+          "quake_near_km": "Lähijäristysten säde",
+          "quake_near_min": "Lähijäristykset vähintään (magnitudi)",
+          "flare_min": "Roihutapahtuman raja",
+          "nasa_api_key": "NASA API -avain"
+        },
+        "data_description": {
+          "location": "Taivastapahtumat, ylilennot ja revontulet lasketaan tähän paikkaan.",
+          "weather_entity": "Valinnainen. Revontulet mahdollisia vain, kun pilvisyys on enintään 60 %.",
+          "aurora_min": "Revontulten todennäköisyys horisontissa, josta binäärianturi kytkeytyy päälle pimeällä.",
+          "flare_min": "Tapahtuma home_space_view_solar_flare laukeaa tätä suuremmista roihuista.",
+          "nasa_api_key": "DEMO_KEY riittää (CME-tiedot haetaan 3 tunnin välein); oma avain api.nasa.gov:sta."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "kp_index": {
+        "name": "Kp-indeksi"
+      },
+      "geomagnetic_storm": {
+        "name": "Geomagneettinen myrsky (G)"
+      },
+      "radio_blackout": {
+        "name": "Radiokatko (R)"
+      },
+      "solar_radiation_storm": {
+        "name": "Säteilymyrsky (S)"
+      },
+      "solar_flare": {
+        "name": "Viimeisin roihupurkaus"
+      },
+      "solar_wind_speed": {
+        "name": "Aurinkotuulen nopeus"
+      },
+      "imf_bz": {
+        "name": "IMF Bz"
+      },
+      "aurora_chance": {
+        "name": "Revontulten todennäköisyys"
+      },
+      "cme_arrival": {
+        "name": "CME:n saapuminen"
+      },
+      "earthquake": {
+        "name": "Viimeisin maanjäristys"
+      },
+      "iss_pass": {
+        "name": "Seuraava näkyvä ISS-ylilento"
+      },
+      "next_eclipse": {
+        "name": "Seuraava pimennys"
+      },
+      "next_launch": {
+        "name": "Seuraava laukaisu"
+      },
+      "command": {
+        "name": "Korttikomento"
+      }
+    },
+    "binary_sensor": {
+      "aurora_visible": {
+        "name": "Revontulet mahdollisia"
+      },
+      "iss_visible": {
+        "name": "ISS näkyy"
+      }
+    },
+    "calendar": {
+      "sky_events": {
+        "name": "Taivastapahtumat"
+      }
+    }
+  },
+  "services": {
+    "show": {
+      "name": "Näytä kortilla",
+      "description": "Lennättää Home Space View -kortit paikkaan, kohteeseen tai taivasnäkymään. Kortit noudattavat komentoa, kun niiden control_entity on sensor.home_space_view_command.",
+      "fields": {
+        "view": {
+          "name": "Näkymä",
+          "description": "earth, sky (taivas maasta), moon, mars, solar tai haettava nimi."
+        },
+        "latitude": {
+          "name": "Leveysaste",
+          "description": "Lennä tähän paikkaan (pituusasteen kanssa). Kuussa tai Marsissa näkymällä moon tai mars; taivasnäkymässä paikka, josta taivasta katsotaan."
+        },
+        "longitude": {
+          "name": "Pituusaste",
+          "description": "Itä positiivinen."
+        },
+        "zoom": {
+          "name": "Zoomaus",
+          "description": "Pallo: 1 koko planeetta, 5 maa, 14 noin 750 km. Taivas: 1 on 80°:n näkökenttä."
+        },
+        "text": {
+          "name": "Otsikko",
+          "description": "Näytetään paikan kohdalla sykkivän merkin kanssa."
+        },
+        "marker_minutes": {
+          "name": "Merkin kesto",
+          "description": "Kuinka kauan merkki näkyy (oletus 10 min)."
+        },
+        "find": {
+          "name": "Etsi",
+          "description": "Planeetta, kuu, luotain, tähti, galaksi, paikka tai pinnanmuoto, johon lennetään."
+        },
+        "follow": {
+          "name": "Seuraa",
+          "description": "Taivasnäkymässä: pidä planeetta, Kuu tai satelliitti näkyvissä."
+        },
+        "pass": {
+          "name": "Seuraava ylilento",
+          "description": "Taivasnäkymässä: siirry tämän satelliitin seuraavaan näkyvään ylilentoon ja seuraa sitä."
+        },
+        "time": {
+          "name": "Aika",
+          "description": "Taivasnäkymässä: 22:00, +3h, -1d, ISO-aika tai now."
+        },
+        "azimuth": {
+          "name": "Atsimuutti",
+          "description": "Taivasnäkymässä: katsesuunta pohjoisesta itään päin."
+        },
+        "altitude": {
+          "name": "Korkeus",
+          "description": "Taivasnäkymässä: kuinka korkealle katsotaan."
+        },
+        "preset": {
+          "name": "Tyyli",
+          "description": "Vaihda kortin tyyli."
+        },
+        "hold": {
+          "name": "Pito",
+          "description": "Sekunnit, ennen kuin kortti saa palata kotinäkymäänsä."
+        },
+        "card": {
+          "name": "Kortin tunnus",
+          "description": "Vain kortit, joilla on tämä control_id, noudattavat komentoa."
+        }
+      }
+    }
+  },
+  "selector": {
+    "view": {
+      "options": {
+        "earth": "Maa",
+        "sky": "Taivas",
+        "moon": "Kuu",
+        "mars": "Mars",
+        "solar": "Aurinkokunta"
+      }
+    },
+    "preset": {
+      "options": {
+        "minimal": "Pelkistetty",
+        "full": "Täysi",
+        "spectacular": "Näyttävä",
+        "realistic": "Realistinen"
+      }
+    }
+  },
+  "exceptions": {
+    "lat_lon_pair": {
+      "message": "Anna sekä leveys- että pituusaste."
+    },
+    "empty_command": {
+      "message": "Komento on tyhjä."
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "entity": {
+    "sensor": {
+      "kp_index": {"default": "mdi:gauge"},
+      "geomagnetic_storm": {"default": "mdi:earth"},
+      "radio_blackout": {"default": "mdi:access-point-off"},
+      "solar_radiation_storm": {"default": "mdi:radioactive"},
+      "solar_flare": {"default": "mdi:white-balance-sunny"},
+      "solar_wind_speed": {"default": "mdi:weather-windy"},
+      "imf_bz": {"default": "mdi:magnet"},
+      "aurora_chance": {"default": "mdi:weather-night"},
+      "cme_arrival": {"default": "mdi:sun-wireless"},
+      "earthquake": {"default": "mdi:waveform"},
+      "iss_pass": {"default": "mdi:space-station"},
+      "next_eclipse": {"default": "mdi:theme-light-dark"},
+      "next_launch": {"default": "mdi:rocket-launch"},
+      "command": {"default": "mdi:orbit"}
+    },
+    "binary_sensor": {
+      "aurora_visible": {"default": "mdi:weather-night"},
+      "iss_visible": {"default": "mdi:space-station"}
+    },
+    "calendar": {
+      "sky_events": {"default": "mdi:calendar-star"}
+    }
+  },
+  "services": {
+    "show": {"service": "mdi:orbit"}
+  }
+}
