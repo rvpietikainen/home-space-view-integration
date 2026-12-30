@@ -90,6 +90,41 @@ def test_feeds():
     assert feeds.utc("2026-12-30T09:22Z") == datetime(2026, 12, 30, 9, 22, tzinfo=timezone.utc)
 
 
+
+def test_close_approaches_and_orbits():
+    cad = {"fields": ["des", "orbit_id", "jd", "cd", "dist", "dist_min", "dist_max", "v_rel", "v_inf", "t_sigma_f", "h", "diameter", "diameter_sigma", "fullname"],
+           "data": [["99942", "220", "2462240.4", "2029-Apr-13 21:46", "0.000254", "0.000254", "0.000254", "7.42", "5.84", "< 00:01", "19.09", "0.34", "0.04",
+                     "  99942 Apophis (2004 MN4)"],
+                    ["2026 XP5", "2", "2461409.15", "2027-Jan-03 15:39", "0.005635", "0.00561", "0.00566", "7.21", "7.15", "00:09", "25.534", None, None, "  (2026 XP5)"]]}
+    q = feeds.parse_cad(cad)[::-1]  # sorted by time: Apophis (2029) last
+    assert q[0]["name"] == "99942 Apophis (2004 MN4)" and q[0]["time"] == datetime(2029, 4, 13, 21, 46, tzinfo=timezone.utc)
+    assert 0.09 < q[0]["distance_ld"] < 0.11 and 37000 < q[0]["distance_km"] < 39000 and q[0]["diameter_m"] == 340
+    assert q[1]["diameter_m"] is None and 15 < q[1]["diameter_min_m"] < q[1]["diameter_max_m"] < 50, q[1]
+    # 3I/ATLAS, JPL elements: at the perihelion time the two-body position is q from the Sun; 100 days later it is far out
+    d = {"object": {"fullname": "C/2025 N1 (ATLAS)", "kind": "cn"}, "orbit": {"epoch": "2461340.5", "elements": [
+        {"name": n, "value": v} for n, v in (("e", "6.123467394525528"), ("a", "-0.2638"), ("q", "1.351998619400212"), ("i", "175.2403121571192"),
+                                             ("om", "323.0251782090054"), ("w", "128.7969426041922"), ("tp", "2460977.941795880909"))]}}
+    row = feeds.sbdb_row(d)
+    assert row[1] == 1 and row[3] > 1 and row[2] < 0 and row[8] == 2460977.941795880909
+
+    def r_at(jd):
+        a, e, n = row[2], row[3], math.radians(row[9])
+        m, h = n * (jd - row[8]), 0.0
+        h = math.asinh(m / e)
+        for _ in range(50):
+            h -= (e * math.sinh(h) - h - m) / (e * math.cosh(h) - 1)
+        return abs(a) * (e * math.cosh(h) - 1)
+    assert abs(r_at(row[8]) - 1.352) < 0.002
+    assert 4 < r_at(row[8] + 200) < 8  # about 58 km/s ≈ 12 AU a year on the way out
+    ell = {"object": {"fullname": "99942 Apophis (2004 MN4)", "kind": "an"}, "orbit": {"epoch": "2461200.5", "elements": [
+        {"name": n, "value": v} for n, v in (("e", ".19"), ("a", ".9224"), ("i", "3.34"), ("om", "203.9"), ("w", "126.6"), ("ma", "10"), ("n", "1.1126"))]}}
+    assert feeds.sbdb_row(ell) == ["99942 Apophis (2004 MN4)", 0, 0.9224, 0.19, 3.34, 203.9, 126.6, 10.0, 2461200.5, 1.1126]
+    assert feeds.sbdb_row({"code": "200", "message": "specified object was not found"}) is None
+    assert feeds.interstellar_name("1I", "'Oumuamua (A/2017 U1)") == "1I/ʻOumuamua"
+    assert feeds.interstellar_name("2I", "C/2019 Q4 (Borisov)") == "2I/Borisov"
+    assert feeds.interstellar_name("3I", "C/2025 N1 (ATLAS)") == "3I/ATLAS"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

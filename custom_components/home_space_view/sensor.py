@@ -75,6 +75,28 @@ def _cme(d: dict, h: HomeSpaceView):
     return _first_future(d.get("list", []), "arrival")
 
 
+def _neo(d: dict, h: HomeSpaceView):
+    return _first_future(d.get("list", []), "time")
+
+
+def _neo_attrs(d: dict, h: HomeSpaceView) -> dict:
+    x = _neo(d, h) or {}
+    out = {k: v for k, v in x.items() if k not in ("time",)}
+    now = dt_util.utcnow()
+    out["approaches"] = [{"name": a["name"], "time": _iso(a["time"]), "distance_ld": a["distance_ld"], "diameter_m": a["diameter_m"] or [a["diameter_min_m"], a["diameter_max_m"]],
+                          "speed_km_s": a["speed_km_s"]} for a in d.get("list", []) if a["time"] >= now][:10]
+    closest = min((a for a in d.get("list", []) if a["time"] >= now), key=lambda a: a["distance_ld"], default=None)
+    out["closest_60d"] = {"name": closest["name"], "time": _iso(closest["time"]), "distance_ld": closest["distance_ld"]} if closest else None
+    out["within_1_ld_100_years"] = [{"name": a["name"], "time": _iso(a["time"]), "distance_ld": a["distance_ld"], "diameter_m": a["diameter_m"] or [a["diameter_min_m"], a["diameter_max_m"]]}
+                                    for a in d.get("far", [])]
+    out["orbits"] = d.get("orbits", [])
+    return out
+
+
+def _ism_attrs(d: dict, h: HomeSpaceView) -> dict:
+    return {"objects": [{k: v for k, v in x.items() if k != "row"} for x in d.get("interstellar", [])], "orbits": [x["row"] for x in d.get("interstellar", [])]}
+
+
 def _launch(d: dict, h: HomeSpaceView):
     now = dt_util.utcnow()
     return next((x for x in d.get("list", []) if (x["window_end"] or x["time"]) >= now), None)
@@ -116,6 +138,14 @@ SENSORS: tuple[HSVSensorDescription, ...] = (
         attrs=lambda d, h: {"overhead": d.get("overhead"), "forecast_time": _iso(d.get("forecast_time")), "observation_time": _iso(d.get("observation_time"))},
     ),
     HSVSensorDescription(
+        key="next_close_approach", source="neo", device_class=SensorDeviceClass.TIMESTAMP, value=lambda d, h: (_neo(d, h) or {}).get("time"),
+        attrs=_neo_attrs,
+    ),
+    HSVSensorDescription(
+        key="interstellar_objects", source="neo", state_class=SensorStateClass.MEASUREMENT, value=lambda d, h: len(d.get("interstellar") or []) or None,
+        attrs=_ism_attrs,
+    ),
+    HSVSensorDescription(
         key="cme_arrival", source="cme", device_class=SensorDeviceClass.TIMESTAMP, value=lambda d, h: (_cme(d, h) or {}).get("arrival"),
         attrs=lambda d, h: {k: _iso(v) for k, v in (_cme(d, h) or {}).items() if k != "arrival"} | {"model": "WSA-Enlil", "typical_error_hours": 10, "cmes": d.get("card") or []},
     ),
@@ -148,7 +178,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddC
 
 class HSVSensor(HSVEntity, SensorEntity):
     entity_description: HSVSensorDescription
-    _unrecorded_attributes = frozenset({"cmes"})  # the card's list of CMEs: no need to keep it in the history
+    _unrecorded_attributes = frozenset({"cmes", "orbits", "approaches", "within_1_ld_100_years"})  # lists for the card: no need to keep them in the history
 
     def __init__(self, hsv: HomeSpaceView, desc: HSVSensorDescription) -> None:
         super().__init__(hsv, hsv.coordinators[desc.source], desc.key, "sensor")

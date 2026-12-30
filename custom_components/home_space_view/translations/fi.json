@@ -12,7 +12,8 @@
           "quake_near_km": "Lähijäristysten säde",
           "quake_near_min": "Lähijäristykset vähintään (magnitudi)",
           "flare_min": "Roihutapahtuman raja",
-          "nasa_api_key": "NASA API -avain"
+          "nasa_api_key": "NASA API -avain",
+          "neo_alert_ld": "Lähiohitushälytyksen etäisyys (Kuun etäisyyksinä)"
         },
         "data_description": {
           "location": "Taivastapahtumat, ylilennot ja revontulet lasketaan tähän paikkaan.",
@@ -39,7 +40,8 @@
           "quake_near_km": "Lähijäristysten säde",
           "quake_near_min": "Lähijäristykset vähintään (magnitudi)",
           "flare_min": "Roihutapahtuman raja",
-          "nasa_api_key": "NASA API -avain"
+          "nasa_api_key": "NASA API -avain",
+          "neo_alert_ld": "Lähiohitushälytyksen etäisyys (Kuun etäisyyksinä)"
         },
         "data_description": {
           "location": "Taivastapahtumat, ylilennot ja revontulet lasketaan tähän paikkaan.",
@@ -94,6 +96,12 @@
       },
       "command": {
         "name": "Korttikomento"
+      },
+      "next_close_approach": {
+        "name": "Seuraava lähiohitus"
+      },
+      "interstellar_objects": {
+        "name": "Tähtienväliset kappaleet"
       }
     },
     "binary_sensor": {

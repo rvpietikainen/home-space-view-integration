@@ -170,6 +170,72 @@ def parse_cmes(rows: list, now: datetime) -> list[dict]:
     return sorted(out, key=lambda x: x["arrival"])
 
 
+LD_AU = 384400 / 149597870.7  # the Moon's mean distance in AU
+
+
+def neo_size(h: float | None) -> tuple[int, int] | None:
+    """Diameter range in metres from the absolute magnitude H, for albedos 0.25 (bright) to 0.05 (dark): D = 1329 km / √p · 10^(−H/5)."""
+    if h is None:
+        return None
+    d = 1329e3 * 10 ** (-h / 5)
+    return round(d / 0.25 ** 0.5), round(d / 0.05 ** 0.5)
+
+
+def _bare(name: str) -> str:
+    """'(2026 XP5)' -> '2026 XP5': JPL wraps a provisional designation alone in parentheses."""
+    return name[1:-1] if name.startswith("(") and name.endswith(")") and name.count("(") == 1 else name
+
+
+def parse_cad(d: dict) -> list[dict]:
+    """JPL close-approach rows (cad.api) as dicts, earliest first."""
+    f = (d or {}).get("fields") or []
+    out = []
+    for row in (d or {}).get("data") or []:
+        r = dict(zip(f, row))
+        try:
+            t = datetime.strptime(r["cd"], "%Y-%b-%d %H:%M").replace(tzinfo=timezone.utc)
+            au = float(r["dist"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        h = float(r["h"]) if r.get("h") not in (None, "") else None
+        size = neo_size(h)
+        known = float(r["diameter"]) * 1000 if r.get("diameter") not in (None, "") else None
+        out.append({
+            "name": _bare((r.get("fullname") or r.get("des") or "").strip()), "designation": r.get("des"), "time": t,
+            "distance_ld": round(au / LD_AU, 2), "distance_km": round(au * 149597870.7), "speed_km_s": round(float(r.get("v_rel") or 0), 1),
+            "h": h, "diameter_m": round(known) if known else None, "diameter_min_m": size[0] if size else None, "diameter_max_m": size[1] if size else None,
+            "time_uncertainty": r.get("t_sigma_f"),
+        })
+    return sorted(out, key=lambda x: x["time"])
+
+
+def sbdb_row(d: dict) -> list | None:
+    """SBDB orbit as the card's small-body row [name, kind, a, e, i, Ω, ω, M, epoch JD, n °/d]; kind 0 asteroid, 1 comet.
+    A hyperbolic orbit (e > 1) has a < 0, M = 0 at the perihelion time and n from |a|, so one formula serves both."""
+    o, ob = (d or {}).get("orbit"), (d or {}).get("object")
+    if not o or not ob:
+        return None
+    el = {e["name"]: e["value"] for e in o.get("elements", [])}
+    try:
+        e, a, i, om, w = (float(el[k]) for k in ("e", "a", "i", "om", "w"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    kind = 1 if str(ob.get("kind", "")).startswith("c") else 0
+    name = (ob.get("fullname") or ob.get("des") or "").strip()
+    name = _bare(name)
+    if e < 1:
+        ma, ep, n = float(el["ma"]), float(o["epoch"]), float(el["n"])
+        return [name, kind, a, e, i, om, w, ma, ep, n]
+    return [name, kind, a, e, i, om, w, 0.0, float(el["tp"]), 0.9856076686 / abs(a) ** 1.5]
+
+
+def interstellar_name(number: str, fullname: str) -> str:
+    """'1I/ʻOumuamua', '2I/Borisov', '3I/ATLAS': the IAU number and the part of the SBDB name that is a name, not a designation."""
+    parts = [p.strip(" ()") for p in fullname.replace("(", "|(").split("|") if p.strip(" ()")]
+    nice = next((p for p in parts if not any(ch.isdigit() for ch in p)), parts[-1] if parts else "")
+    return f"{number}/{nice.replace(chr(39), 'ʻ')}"
+
+
 def parse_cmes_card(rows: list) -> list[dict]:
     """Every CME of the period with a measured direction, in the short form the card draws them from (so a card with this
     integration does not ask NASA itself, and one key's hourly limit serves both)."""

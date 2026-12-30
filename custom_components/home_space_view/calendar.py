@@ -26,6 +26,8 @@ T = {
         "planet": {"mars": "Mars", "jupiter": "Jupiter", "saturn": "Saturn"},
         "iss": "ISS visible (mag {m})", "iss_note": "From {a} to {b}, at most {e}° high.",
         "launch": "Launch: {m}", "launch_note": "{r} · status {s}",
+        "neo": "Close approach: {n} ({d} LD)", "neo_note": "{km} km from Earth ({d} lunar distances) at {v} km/s, {size}. Time ±{s}. NASA/JPL CNEOS.",
+        "size_known": "diameter {a} m", "size_est": "about {a}–{b} m across (from brightness)",
         "cme": "CME arrival (WSA-Enlil estimate)", "cme_note": "Speed {v} km/s{gb}. Model arrival times are typically off by ±10 h.", "gb": ", glancing blow",
     },
     "fi": {
@@ -40,6 +42,8 @@ T = {
         "planet": {"mars": "Mars", "jupiter": "Jupiter", "saturn": "Saturnus"},
         "iss": "ISS näkyy (kirkkaus {m})", "iss_note": "Suunnasta {a} suuntaan {b}, korkeimmillaan {e}°.",
         "launch": "Laukaisu: {m}", "launch_note": "{r} · tila {s}",
+        "neo": "Lähiohitus: {n} ({d} LD)", "neo_note": "{km} km Maasta ({d} Kuun etäisyyttä), nopeus {v} km/s, {size}. Aika ±{s}. NASA/JPL CNEOS.",
+        "size_known": "läpimitta {a} m", "size_est": "noin {a}–{b} m (kirkkaudesta arvioitu)",
         "cme": "CME saapuu (WSA-Enlil-arvio)", "cme_note": "Nopeus {v} km/s{gb}. Mallin saapumisaika heittää tyypillisesti ±10 h.", "gb": ", sivuosuma",
     },
 }
@@ -66,7 +70,7 @@ class SkyCalendar(CalendarEntity):
         self.entity_id = "calendar.home_space_view_sky_events"
 
     async def async_added_to_hass(self) -> None:
-        for key in ("astro", "sats", "launches", "cme"):
+        for key in ("astro", "sats", "launches", "cme", "neo"):
             self.async_on_remove(self.hsv.coordinators[key].async_add_listener(self._updated))
 
     @callback
@@ -113,6 +117,15 @@ class SkyCalendar(CalendarEntity):
         for c in (self.hsv.coordinators["cme"].data or {}).get("list", []):
             out.append(CalendarEvent(start=c["arrival"], end=c["arrival"] + timedelta(hours=1), summary=L["cme"],
                                      description=L["cme_note"].format(v=round(c["speed"] or 0), gb=L["gb"] if c["glancing_blow"] else ""), uid=f"cme-{c['id']}"))
+
+        nd = self.hsv.coordinators["neo"].data or {}
+        for x in {f'{x["designation"]}@{x["time"]:%Y%m%d}': x for x in nd.get("list", []) + nd.get("far", []) if x["distance_ld"] <= 1}.values():
+            size = (L["size_known"].format(a=x["diameter_m"]) if x["diameter_m"] else
+                    L["size_est"].format(a=x["diameter_min_m"], b=x["diameter_max_m"]) if x["diameter_min_m"] else "")
+            dd = f'{x["distance_ld"]:.2f}'.replace(".", "," if fi else ".")
+            out.append(CalendarEvent(start=x["time"], end=x["time"] + timedelta(minutes=1), summary=L["neo"].format(n=x["name"], d=dd),
+                                     description=L["neo_note"].format(km=f'{x["distance_km"]:,}'.replace(",", " "), d=dd, v=x["speed_km_s"], size=size, s=x["time_uncertainty"] or "?"),
+                                     uid=f'neo-{x["designation"]}-{x["time"]:%Y%m%d}'))
 
         def key(ev: CalendarEvent):
             return ev.start_datetime_local

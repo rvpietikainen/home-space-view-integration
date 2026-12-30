@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
-    CONF_AURORA_MIN, CONF_FLARE_MIN, CONF_NASA_KEY, CONF_QUAKE_NEAR_KM, CONF_QUAKE_NEAR_MIN, CONF_QUAKE_WORLD_MIN, CONF_WEATHER, DEFAULTS, DOMAIN,
+    CONF_AURORA_MIN, CONF_FLARE_MIN, CONF_NASA_KEY, CONF_NEO_LD, CONF_QUAKE_NEAR_KM, CONF_QUAKE_NEAR_MIN, CONF_QUAKE_WORLD_MIN, CONF_WEATHER, DEFAULTS, DOMAIN,
 )
 
 
@@ -35,6 +35,7 @@ def _schema(hass, cur: dict[str, Any]) -> vol.Schema:
         vol.Required(CONF_QUAKE_NEAR_MIN, default=cur.get(CONF_QUAKE_NEAR_MIN, DEFAULTS[CONF_QUAKE_NEAR_MIN])): _num(2.5, 9.5, 0.1),
         vol.Required(CONF_FLARE_MIN, default=cur.get(CONF_FLARE_MIN, DEFAULTS[CONF_FLARE_MIN])): selector.SelectSelector(
             selector.SelectSelectorConfig(options=["C1", "M1", "M5", "X1", "X10"], mode=selector.SelectSelectorMode.DROPDOWN)),
+        vol.Required(CONF_NEO_LD, default=cur.get(CONF_NEO_LD, DEFAULTS[CONF_NEO_LD])): _num(0.05, 10, 0.05),
         vol.Required(CONF_NASA_KEY, default=cur.get(CONF_NASA_KEY, DEFAULTS[CONF_NASA_KEY])): selector.TextSelector(),
     })
 

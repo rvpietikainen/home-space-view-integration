@@ -19,8 +19,8 @@ from homeassistant.util import dt as dt_util
 
 from . import astro, feeds
 from .const import (
-    CONF_FLARE_MIN, CONF_NASA_KEY, CONF_QUAKE_NEAR_KM, CONF_QUAKE_NEAR_MIN, CONF_QUAKE_WORLD_MIN, DEFAULTS, EVENT_FLARE, EVENT_QUAKE,
-    INTERVALS, ISS, ISS_STD_MAG, URL_DONKI, URL_FLARE, URL_KP_1M, URL_KP_3H, URL_LL2, URL_MAG, URL_OVATION, URL_SCALES, URL_TLE,
+    CONF_FLARE_MIN, CONF_NASA_KEY, CONF_NEO_LD, CONF_QUAKE_NEAR_KM, CONF_QUAKE_NEAR_MIN, CONF_QUAKE_WORLD_MIN, DEFAULTS, EVENT_FLARE,
+    EVENT_INTERSTELLAR, EVENT_NEO, EVENT_QUAKE, INTERVALS, ISS, ISS_STD_MAG, URL_CAD, URL_CAD_LONG, URL_DONKI, URL_SBDB, URL_FLARE, URL_KP_1M, URL_KP_3H, URL_LL2, URL_MAG, URL_OVATION, URL_SCALES, URL_TLE,
     URL_USGS, URL_WIND,
 )
 from .sgp4 import Satellite, passes
@@ -66,6 +66,10 @@ class HomeSpaceView:
         self.command_listeners: list[Callable[[], None]] = []
         self._seen_quakes: set[str] | None = None
         self._fired_flares: set[str] | None = None
+        self._seen_neo: set[str] | None = None
+        self._orbits: dict[str, tuple[list, datetime]] = {}  # designation -> (card row, fetched)
+        self._daily_at: datetime | None = None
+        self._orbit_task: asyncio.Task | None = None
         self._tle_store: Store = Store(hass, 1, f"{entry.domain}.tle")
         self.coordinators: dict[str, FeedCoordinator] = {
             "swpc": FeedCoordinator(hass, entry, "swpc", self._swpc),
@@ -75,6 +79,7 @@ class HomeSpaceView:
             "launches": FeedCoordinator(hass, entry, "launches", self._launches),
             "sats": FeedCoordinator(hass, entry, "sats", self._sats),
             "astro": FeedCoordinator(hass, entry, "astro", self._astro),
+            "neo": FeedCoordinator(hass, entry, "neo", self._neo),
         }
 
     # ------------------------------------------------------------------ settings
@@ -173,6 +178,87 @@ class HomeSpaceView:
         url = URL_DONKI.format(start=(now - timedelta(days=10)).date().isoformat(), end=now.date().isoformat(), key=self.opt(CONF_NASA_KEY) or "DEMO_KEY")
         rows = await self._json(url)
         return {"list": feeds.parse_cmes(rows, now), "card": feeds.parse_cmes_card(rows)}
+
+    async def _neo(self) -> dict:
+        """Asteroids and comets passing Earth within 10 lunar distances in the next 60 days (JPL). An approach within the alert
+        distance fires an event once, when it is a week away or, for a new discovery, when it first appears closer than that."""
+        now = dt_util.utcnow()
+        old = self.coordinators["neo"].data or {}
+        q = feeds.parse_cad(await self._json(URL_CAD))
+        far, ism = old.get("far"), old.get("interstellar")
+        if self._daily_at is None or now - self._daily_at > timedelta(hours=23):
+            try:
+                far = feeds.parse_cad(await self._json(URL_CAD_LONG))
+                ism = await self._interstellar(ism)
+                self._daily_at = now
+            except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
+                _LOGGER.debug("close approaches, long range: %s", err)
+        lim = float(self.opt(CONF_NEO_LD))
+        due = [x for x in q if x["distance_ld"] <= lim and now - timedelta(hours=6) <= x["time"] <= now + timedelta(days=7)]
+        keys = {f'{x["designation"]}@{x["time"]:%Y-%m-%d}' for x in due}
+        if self._seen_neo is None:
+            self._seen_neo = keys  # after a start: only what is new from now on
+        else:
+            for x in due:
+                k = f'{x["designation"]}@{x["time"]:%Y-%m-%d}'
+                if k not in self._seen_neo:
+                    self._seen_neo.add(k)
+                    self.hass.bus.async_fire(EVENT_NEO, {k2: (v.isoformat() if isinstance(v, datetime) else v) for k2, v in x.items()})
+        out = {"list": q, "far": far or [], "interstellar": ism or []}
+        out["orbits"] = self._orbit_rows(out)
+        want = [d for d in dict.fromkeys(x["designation"] for x in q + (far or [])) if d not in self._orbits or now - self._orbits[d][1] > timedelta(days=7)]
+        if want and not self._orbit_task:
+            self._orbit_task = self.entry.async_create_background_task(self.hass, self._neo_orbits(want), "home_space_view orbits")
+        return out
+
+    def _orbit_rows(self, data: dict) -> list:
+        """The card's rows: SBDB elements plus the JPL approach time, distance and a radius in km."""
+        rows = []
+        for x in data["list"] + data["far"]:
+            o = (self._orbits.get(x["designation"]) or (None,))[0]
+            if o and not any(r[0] == o[0] for r in rows):
+                dm = x["diameter_m"] or (x["diameter_min_m"] and (x["diameter_min_m"] + x["diameter_max_m"]) / 2)
+                rows.append(o + [{"t": x["time"].isoformat(), "ld": x["distance_ld"], "r": round(dm / 2000, 4) if dm else None}])
+        return rows
+
+    async def _neo_orbits(self, des: list[str]) -> None:
+        """SBDB elements for the objects on the lists, in the background (one request at a time), each kept a week."""
+        try:
+            for d in des[:40]:
+                try:
+                    row = feeds.sbdb_row(await self._json(URL_SBDB.format(s=d)))
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
+                    _LOGGER.debug("sbdb %s: %s", d, err)
+                    continue
+                if row:
+                    self._orbits[d] = (row, dt_util.utcnow())
+                await asyncio.sleep(0.5)
+            c = self.coordinators["neo"]
+            if c.data:
+                c.async_set_updated_data({**c.data, "orbits": self._orbit_rows(c.data)})
+        finally:
+            self._orbit_task = None
+
+    async def _interstellar(self, known: list | None) -> list:
+        """Interstellar objects by their IAU numbers 1I, 2I, ... The first round lists the known ones; a later round that finds the
+        next number fires an event (there have been three: 2017, 2019, 2025)."""
+        out = list(known or [])
+        while len(out) < 20:
+            n = len(out) + 1
+            d = await self._json(URL_SBDB.format(s=f"{n}I"))
+            row = feeds.sbdb_row(d)
+            if not row:
+                break
+            el = {e["name"]: e["value"] for e in d["orbit"]["elements"]}
+            row[0] = feeds.interstellar_name(f"{n}I", row[0])
+            a, e = float(el["a"]), float(el["e"])
+            x = {"number": f"{n}I", "name": row[0], "perihelion": dt_util.utc_from_timestamp((float(el["tp"]) - 2440587.5) * 86400).isoformat(),
+                 "perihelion_au": round(float(el["q"]), 3), "eccentricity": round(e, 3), "speed_km_s": round(29.7847 / abs(a) ** 0.5, 1), "row": row}
+            out.append(x)
+            if known is not None:
+                self.hass.bus.async_fire(EVENT_INTERSTELLAR, {k: v for k, v in x.items() if k != "row"})
+            await asyncio.sleep(0.3)
+        return out
 
     async def _launches(self) -> dict:
         return {"list": feeds.parse_launches(await self._json(URL_LL2), dt_util.utcnow())}

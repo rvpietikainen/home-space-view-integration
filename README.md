@@ -22,7 +22,7 @@ Settings → Devices & services → Add integration → **Home Space View**.
 
 Options: the place to compute for (default: home), an optional weather entity for cloud cover, the aurora threshold,
 earthquake limits (anywhere from magnitude 6.0, or within 1500 km from magnitude 4.0), the class from which a flare
-event fires, and a NASA API key. `DEMO_KEY` works but is shared per IP address (30 requests an hour, 50 a day); a free
+event fires, the close-approach alert distance (default 1 lunar distance), and a NASA API key. `DEMO_KEY` works but is shared per IP address (30 requests an hour, 50 a day); a free
 key from [api.nasa.gov](https://api.nasa.gov) avoids running out.
 
 ## Entities
@@ -42,9 +42,11 @@ key from [api.nasa.gov](https://api.nasa.gov) avoids running out.
 | `sensor.home_space_view_iss_pass` | start of the next visible ISS pass | directions, highest point, estimated magnitude, minutes |
 | `sensor.home_space_view_next_eclipse` | time of the next eclipse | kind, type; for lunar eclipses whether the Moon is up at home |
 | `sensor.home_space_view_next_launch` | time | rocket, mission, status, window end |
+| `sensor.home_space_view_next_close_approach` | time of the next asteroid or comet passing within 10 lunar distances (60 days ahead) | name, distance in km and lunar distances (LD), speed, size (measured, or a range from the brightness H for albedo 0.05–0.25); `approaches`: the next ten; `within_1_ld_100_years`: known objects of about 35 m and up (H < 24) passing inside the Moon's distance in the next 100 years; `orbits`: for the card |
+| `sensor.home_space_view_interstellar_objects` | how many are known (3 at the end of 2026) | name, perihelion, eccentricity, speed far from the Sun; `orbits`: for the card |
 | `binary_sensor.home_space_view_aurora_visible` | on: aurora possible now | chance ≥ threshold, Sun below −10°, and not overcast if a weather entity is set |
 | `binary_sensor.home_space_view_iss_visible` | on during a visible ISS pass | switches at the predicted times |
-| `calendar.home_space_view_sky_events` | | eclipses, meteor peaks, new and full Moons, equinoxes and solstices, oppositions, ISS passes, launches, CME arrivals |
+| `calendar.home_space_view_sky_events` | | eclipses, meteor peaks, new and full Moons, equinoxes and solstices, oppositions, ISS passes, launches, CME arrivals, close approaches inside the Moon's distance (decades ahead for the larger ones) |
 | `sensor.home_space_view_command` | the last card command | for the card's `control_entity` |
 
 **What is computed and what is estimated.** Feeds are shown as published. Eclipse times and types, Moon phases,
@@ -53,7 +55,9 @@ seconds. Solar eclipses carry the time of greatest eclipse on Earth; whether one
 ISS passes come from SGP4 with the day's elements: a pass is listed as visible when at least a minute of it is sunlit
 against a sky darker than −6° Sun altitude; the magnitude is an estimate for a diffusely reflecting sphere. The aurora
 chance is OVATION's probability up to 9° poleward of the place, weighted down with distance, a rule of thumb for aurora
-low in the poleward sky; attribute `overhead` is OVATION's value straight above.
+low in the poleward sky; attribute `overhead` is OVATION's value straight above. Close-approach times and distances are
+JPL's, from orbits integrated with the planets' pull (CNEOS); the card draws the objects from two-body elements, which
+place them well enough to see where they are but not the fine geometry of a pass.
 
 ## Events
 
@@ -61,6 +65,8 @@ low in the poleward sky; attribute `overhead` is OVATION's value straight above.
 |---|---|---|
 | `home_space_view_earthquake` | a new quake matches the limits | `magnitude`, `place`, `time`, `latitude`, `longitude`, `depth_km`, `distance_km`, `tsunami`, `alert`, `url` |
 | `home_space_view_solar_flare` | a flare's peak first reaches the set class | `class`, `begin`, `max`, `end`, `flux` |
+| `home_space_view_close_approach` | an object will pass within the alert distance (option, default 1 LD) in the next 7 days: a week ahead, or as soon as a new discovery is listed | `name`, `designation`, `time`, `distance_ld`, `distance_km`, `speed_km_s`, `h`, `diameter_m`, `diameter_min_m`, `diameter_max_m`, `time_uncertainty` |
+| `home_space_view_interstellar_object` | the IAU numbers a new interstellar object (4I, 5I, ...); checked daily | `number`, `name`, `perihelion`, `perihelion_au`, `eccentricity`, `speed_km_s` |
 
 No events fire for what is already in the feeds when Home Assistant starts.
 
@@ -167,7 +173,8 @@ triggers:
 
 ## Credits
 
-Data: NOAA Space Weather Prediction Center, NASA CCMC DONKI, U.S. Geological Survey, The Space Devs, CelesTrak.
+Data: NOAA Space Weather Prediction Center, NASA CCMC DONKI, U.S. Geological Survey, The Space Devs, CelesTrak, NASA/JPL
+CNEOS close-approach data and the JPL Small-Body Database (no key needed).
 Algorithms: Hoots & Roehrich, Spacetrack Report No. 3, and Vallado et al. 2006 (SGP4); J. Meeus, Astronomical
 Algorithms; E. M. Standish, Keplerian Elements for Approximate Positions of the Major Planets; IMO meteor shower list.
 
