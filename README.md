@@ -17,8 +17,9 @@ No account is needed. All sources are public:
 
 ## Install
 
-HACS → Integrations → ⋮ → Custom repositories → this repository, category *Integration*. Restart Home Assistant, then
-Settings → Devices & services → Add integration → **Home Space View**.
+*Settings → Marketplace → Add from link* → `rvpietikainen/home-space-view-integration` (type *Integration*) → install.
+On Home Assistant 2026.10 or older use HACS instead: ⋮ → *Custom repositories* → this repository, category *Integration*.
+Restart Home Assistant, then *Settings → Devices & services → Add integration* → **Home Space View**.
 
 Options: the place to compute for (default: home), an optional weather entity for cloud cover, the aurora threshold,
 earthquake limits (anywhere from magnitude 6.0, or within 1500 km from magnitude 4.0), the class from which a flare
