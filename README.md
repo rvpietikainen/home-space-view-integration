@@ -181,3 +181,5 @@ Algorithms: Hoots & Roehrich, Spacetrack Report No. 3, and Vallado et al. 2006 (
 Algorithms; E. M. Standish, Keplerian Elements for Approximate Positions of the Major Planets; IMO meteor shower list.
 
 MIT licence.
+
+Built with Claude Code (Anthropic's AI coding assistant), directed and tested by the author.
