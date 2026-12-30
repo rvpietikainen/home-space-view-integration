@@ -66,8 +66,12 @@ def _eclipse_attrs(d: dict, h: HomeSpaceView) -> dict:
     out = {"kind": e["kind"], "type": e["type"], "gamma": round(e["gamma"], 3)}
     if e["kind"] == "lunar":
         out.update({"magnitude": round(e["mag"], 2), "visible_at_home": e.get("visible"), "moon_altitude_at_middle": e.get("moon_altitude")})
-    else:
-        out["visible_at_home"] = None  # local circumstances of solar eclipses are not computed
+    else:  # as seen from home: the partial phase with the Sun up, its greatest moment and the covered fraction of the Sun
+        out["visible_at_home"] = e.get("visible")
+        if e.get("local_max"):
+            iso = lambda ms: dt_util.utc_from_timestamp(ms / 1000).isoformat(timespec="seconds")  # noqa: E731
+            out.update({"home_type": e["local_type"], "home_start": iso(e["local_start"]), "home_greatest": iso(e["local_max"]), "home_end": iso(e["local_end"]),
+                        "home_magnitude": e["local_magnitude"], "home_obscuration_pct": round(e["local_obscuration"] * 100, 1), "sun_altitude_at_greatest": e["sun_altitude"]})
     return out
 
 

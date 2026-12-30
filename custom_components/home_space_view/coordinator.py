@@ -310,12 +310,19 @@ class HomeSpaceView:
             for e in ecl:
                 if e["kind"] == "lunar":
                     e.update(astro.lunar_eclipse_visible(e, lat, lon))
+                else:  # the partial phase seen from home; under 1 % of the Sun covered counts as not visible
+                    e.update(astro.solar_local(e["t"], lat, lon) or {})
+                    e["visible"] = e.get("local_obscuration", 0) >= 0.01
             met = astro.meteor_peaks(now, until)
             for m in met:
                 m.update(astro.radiant_best(m, lat, lon))
+                m["visible"] = (m.get("radiant_altitude") or -90) >= 15  # a radiant lower than 15° gives few meteors
+            opp = astro.oppositions(now, until)
+            for o in opp:
+                o["visible"] = 90 - abs(lat - astro.planet_dec(o["planet"], o["t"])) >= 10
             return {
                 "eclipses": ecl, "meteors": met, "seasons": astro.seasons(now, until),
-                "phases": astro.moon_phases(now, until), "oppositions": astro.oppositions(now, until),
+                "phases": astro.moon_phases(now, until), "oppositions": opp,
             }
 
         return await self.hass.async_add_executor_job(run)

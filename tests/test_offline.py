@@ -52,6 +52,18 @@ def test_oppositions():
     assert near(o["saturn"]["t"], "2027-10-18T00:00", 2 * 1440)
 
 
+def test_solar_eclipse_from_a_place():
+    # the full Meeus ch. 47 Moon reproduces his example 47.a; 2027-08-02: about 6 min 23 s of totality at Luxor, a small partial
+    # eclipse in southern Finland, nothing in Lapland's far north
+    assert abs(astro.moon_hi(2448724.5 - 2451545.0)["dist"] - 368409.7) < 0.1
+    t0 = 1817201220000  # 2027-08-02 10:07 UTC
+    lux = astro.solar_local(t0, 25.6872, 32.6396)
+    assert lux["local_type"] == "total" and lux["local_obscuration"] == 1.0 and abs(lux["local_max"] - 1817201115000) < 120e3
+    hel = astro.solar_local(t0, 60.17, 24.94)
+    assert hel["local_type"] == "partial" and 0.06 < hel["local_obscuration"] < 0.11
+    assert astro.solar_local(t0, 69.9, 27.0) is None
+
+
 def test_sgp4_matches_reference():
     omm = {"OBJECT_NAME": "ISS (ZARYA)", "NORAD_CAT_ID": "25544", "EPOCH": "2026-12-29T10:36:28.315296", "MEAN_MOTION": "15.50043346",
            "ECCENTRICITY": ".0006433", "INCLINATION": "51.6327", "RA_OF_ASC_NODE": "53.6515", "ARG_OF_PERICENTER": "180.3438",

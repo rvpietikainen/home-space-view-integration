@@ -22,7 +22,7 @@ Settings → Devices & services → Add integration → **Home Space View**.
 
 Options: the place to compute for (default: home), an optional weather entity for cloud cover, the aurora threshold,
 earthquake limits (anywhere from magnitude 6.0, or within 1500 km from magnitude 4.0), the class from which a flare
-event fires, the close-approach alert distance (default 1 lunar distance), and a NASA API key. `DEMO_KEY` works but is shared per IP address (30 requests an hour, 50 a day); a free
+event fires, the close-approach alert distance (default 1 lunar distance), whether the calendar lists only sky events visible at home (default: everything, with invisible ones marked), and a NASA API key. `DEMO_KEY` works but is shared per IP address (30 requests an hour, 50 a day); a free
 key from [api.nasa.gov](https://api.nasa.gov) avoids running out.
 
 ## Entities
@@ -40,7 +40,7 @@ key from [api.nasa.gov](https://api.nasa.gov) avoids running out.
 | `sensor.home_space_view_cme_arrival` | time | WSA-Enlil model estimate; typically off by ±10 h. Attribute `cmes`: every CME of the last 10 days with a measured direction, which the card draws from instead of asking NASA itself (not kept in the history) |
 | `sensor.home_space_view_earthquake` | magnitude of the latest matching quake | place, time, depth, distance, tsunami flag, link |
 | `sensor.home_space_view_iss_pass` | start of the next visible ISS pass | directions, highest point, estimated magnitude, minutes |
-| `sensor.home_space_view_next_eclipse` | time of the next eclipse | kind, type; for lunar eclipses whether the Moon is up at home |
+| `sensor.home_space_view_next_eclipse` | time of the next eclipse | kind, type, `visible_at_home`; lunar: Moon altitude at the middle; solar: `home_type`, `home_start`, `home_greatest`, `home_end`, `home_magnitude`, `home_obscuration_pct` |
 | `sensor.home_space_view_next_launch` | time | rocket, mission, status, window end |
 | `sensor.home_space_view_next_close_approach` | time of the next asteroid or comet passing within 10 lunar distances (60 days ahead) | name, distance in km and lunar distances (LD), speed, size (measured, or a range from the brightness H for albedo 0.05–0.25); `approaches`: the next ten; `within_1_ld_100_years`: known objects of about 35 m and up (H < 24) passing inside the Moon's distance in the next 100 years; `orbits`: for the card |
 | `sensor.home_space_view_interstellar_objects` | how many are known (3 at the end of 2026) | name, perihelion, eccentricity, speed far from the Sun; `orbits`: for the card |
@@ -51,7 +51,9 @@ key from [api.nasa.gov](https://api.nasa.gov) avoids running out.
 
 **What is computed and what is estimated.** Feeds are shown as published. Eclipse times and types, Moon phases,
 seasons, oppositions and meteor peaks are computed with low-precision formulas (Meeus, Standish): good to minutes, not
-seconds. Solar eclipses carry the time of greatest eclipse on Earth; whether one can be seen from home is not computed.
+seconds. A solar eclipse as seen from home (start, greatest moment, end, how much of the Sun is covered, the Sun's altitude) comes from the
+full Meeus ch. 47 Moon, checked against JPL Horizons and the 2027-08-02 totality at Luxor (6 min 25 s computed, 6 min 23 s published);
+under 1 % covered counts as not visible. A meteor shower counts as visible when its radiant gets above 15° in the dark (Sun below −12°).
 ISS passes come from SGP4 with the day's elements: a pass is listed as visible when at least a minute of it is sunlit
 against a sky darker than −6° Sun altitude; the magnitude is an estimate for a diffusely reflecting sphere. The aurora
 chance is OVATION's probability up to 9° poleward of the place, weighted down with distance, a rule of thumb for aurora

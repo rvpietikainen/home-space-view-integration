@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import ATTRIBUTION
+from .const import ATTRIBUTION, CONF_CAL_HOME_ONLY
 from .coordinator import HomeSpaceView
 from .entity import compass, device
 
@@ -17,7 +17,10 @@ T = {
     "en": {
         "solar": {"total": "Total solar eclipse", "annular": "Annular solar eclipse", "hybrid": "Hybrid solar eclipse", "partial": "Partial solar eclipse"},
         "lunar": {"total": "Total lunar eclipse", "partial": "Partial lunar eclipse", "penumbral": "Penumbral lunar eclipse"},
-        "solar_note": "Time of greatest eclipse on Earth; where it can be seen is not computed here.",
+        "solar_note": "Greatest eclipse on Earth at {t}. Not visible at home.", "solar_not": " (not visible at home)",
+        "solar_home": {"partial": " (at home partial, {p} %)", "total": " (total at home)", "annular": " (annular at home)"},
+        "solar_vis": "At home from {s} to {e}, greatest at {m}: {p} % of the Sun covered (magnitude {g}), Sun {a}° high. Greatest eclipse on Earth at {t}.",
+        "not_home": "Not visible at home.",
         "lunar_vis": "Visible at home: {v}. Moon altitude at the middle {a}°.", "yes": "yes", "no": "no",
         "meteor": "{n} peak (ZHR {z})", "radiant": "Radiant at most {a}° high in the dark hours around the peak.", "radiant_no": "The radiant does not rise in the dark here.",
         "season": {0: "March equinox", 90: "June solstice", 180: "September equinox", 270: "December solstice"},
@@ -33,7 +36,10 @@ T = {
     "fi": {
         "solar": {"total": "Täydellinen auringonpimennys", "annular": "Rengasmainen auringonpimennys", "hybrid": "Hybridi-auringonpimennys", "partial": "Osittainen auringonpimennys"},
         "lunar": {"total": "Täydellinen kuunpimennys", "partial": "Osittainen kuunpimennys", "penumbral": "Puolivarjokuunpimennys"},
-        "solar_note": "Pimennyksen keskikohta Maassa; näkyvyyttä kotona ei lasketa.",
+        "solar_note": "Pimennyksen keskikohta Maassa klo {t}. Ei näy kotona.", "solar_not": " (ei näy kotona)",
+        "solar_home": {"partial": " (kotona osittainen, {p} %)", "total": " (kotona täydellinen)", "annular": " (kotona rengasmainen)"},
+        "solar_vis": "Kotona klo {s}–{e}, suurimmillaan klo {m}: {p} % auringosta peittyy (suuruus {g}), aurinko {a}° korkealla. Pimennyksen keskikohta Maassa klo {t}.",
+        "not_home": "Ei näy kotona.",
         "lunar_vis": "Näkyy kotona: {v}. Kuun korkeus keskikohdassa {a}°.", "yes": "kyllä", "no": "ei",
         "meteor": "{n} huippu (ZHR {z})", "radiant": "Säteilypiste korkeimmillaan {a}° pimeinä tunteina huipun ympärillä.", "radiant_no": "Säteilypiste ei nouse täällä pimeän aikana.",
         "season": {0: "Kevätpäiväntasaus", 90: "Kesäpäivänseisaus", 180: "Syyspäiväntasaus", 270: "Talvipäivänseisaus"},
@@ -100,14 +106,29 @@ class SkyCalendar(CalendarEntity):
         lat, _ = self.hsv.location
         out: list[CalendarEvent] = []
         a = self.hsv.coordinators["astro"].data or {}
+        home_only = bool(self.hsv.opt(CONF_CAL_HOME_ONLY))
+        hm = lambda ms: (lambda x: f"{x.day}.{x.month}.{x.year} {x:%H.%M}" if fi else f"{x:%Y-%m-%d %H:%M}")(dt_util.as_local(_dt(ms)))  # noqa: E731
+        hh = lambda ms: dt_util.as_local(_dt(ms)).strftime("%H.%M" if fi else "%H:%M")  # noqa: E731
+        num = lambda x, n=0: f"{x:.{n}f}".replace(".", "," if fi else ".")  # noqa: E731
         for e in a.get("eclipses", []):
+            if home_only and e.get("visible") is False:
+                continue
             if e["kind"] == "solar":
-                out.append(CalendarEvent(start=_dt(e["t"]), end=_dt(e["t"] + 6e4), summary=L["solar"][e["type"]], description=L["solar_note"], uid=f"eclipse-{int(e['t'])}"))
+                if e.get("visible"):
+                    pc = e["local_obscuration"] * 100
+                    out.append(CalendarEvent(start=_dt(e["local_start"]), end=_dt(max(e["local_end"], e["local_start"] + 6e4)),
+                                             summary=L["solar"][e["type"]] + L["solar_home"][e["local_type"]].format(p=num(pc, 1 if pc < 10 else 0)),
+                                             description=L["solar_vis"].format(s=hh(e["local_start"]), e=hh(e["local_end"]), m=hh(e["local_max"]), p=num(pc, 1 if pc < 10 else 0),
+                                                                               g=num(e["local_magnitude"], 3), a=round(e["sun_altitude"]), t=hm(e["t"])), uid=f"eclipse-{int(e['t'])}"))
+                else:
+                    out.append(CalendarEvent(start=_dt(e["t"]), end=_dt(e["t"] + 6e4), summary=L["solar"][e["type"]] + L["solar_not"], description=L["solar_note"].format(t=hm(e["t"])), uid=f"eclipse-{int(e['t'])}"))
             else:
                 half = (e.get("half_pen") or 60) * 6e4
                 out.append(CalendarEvent(start=_dt(e["t"] - half), end=_dt(e["t"] + half), summary=L["lunar"][e["type"]],
                                          description=L["lunar_vis"].format(v=L["yes"] if e.get("visible") else L["no"], a=e.get("moon_altitude")), uid=f"eclipse-{int(e['t'])}"))
         for m in a.get("meteors", []):
+            if home_only and m.get("visible") is False:
+                continue
             ra = m.get("radiant_altitude")
             out.append(CalendarEvent(start=_dt(m["t"]), end=_dt(m["t"] + 36e5), summary=L["meteor"].format(n=m["name"], z=m["zhr"]),
                                      description=L["radiant"].format(a=int(ra)) if ra is not None and ra > 0 else L["radiant_no"], uid=f"meteor-{m['name']}-{int(m['t'] // 864e5)}"))
@@ -117,9 +138,11 @@ class SkyCalendar(CalendarEntity):
         for p in a.get("phases", []):
             out.append(CalendarEvent(start=_dt(p["t"]), end=_dt(p["t"] + 6e4), summary=L["phase"][p["phase"]], uid=f"phase-{int(p['t'] // 36e5)}"))
         for o in a.get("oppositions", []):
+            if home_only and o.get("visible") is False:
+                continue
             day = dt_util.as_local(_dt(o["t"])).date()
             out.append(CalendarEvent(start=day, end=day + timedelta(days=1), summary=L["opp"].format(p=L["planet"][o["planet"]]),
-                                     description=L["opp_note"].format(d=o["dist_au"]), uid=f"opposition-{o['planet']}-{day.isoformat()}"))
+                                     description=L["opp_note"].format(d=o["dist_au"]) + ("" if o.get("visible", True) else " " + L["not_home"]), uid=f"opposition-{o['planet']}-{day.isoformat()}"))
         for p in (self.hsv.coordinators["sats"].data or {}).get("passes", []):
             mag = "?" if p.magnitude is None else f"{p.magnitude:.1f}".replace(".", "," if fi else ".")
             out.append(CalendarEvent(start=_dt(p.vis_start), end=_dt(max(p.vis_end, p.vis_start + 6e4)), summary=L["iss"].format(m=mag),

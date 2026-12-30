@@ -13,7 +13,8 @@
           "quake_near_min": "Lähijäristykset vähintään (magnitudi)",
           "flare_min": "Roihutapahtuman raja",
           "nasa_api_key": "NASA API -avain",
-          "neo_alert_ld": "Lähiohitushälytyksen etäisyys (Kuun etäisyyksinä)"
+          "neo_alert_ld": "Lähiohitushälytyksen etäisyys (Kuun etäisyyksinä)",
+          "calendar_home_only": "Kalenteri: vain kotona näkyvät taivaan tapahtumat"
         },
         "data_description": {
           "location": "Taivastapahtumat, ylilennot ja revontulet lasketaan tähän paikkaan.",
@@ -41,7 +42,8 @@
           "quake_near_min": "Lähijäristykset vähintään (magnitudi)",
           "flare_min": "Roihutapahtuman raja",
           "nasa_api_key": "NASA API -avain",
-          "neo_alert_ld": "Lähiohitushälytyksen etäisyys (Kuun etäisyyksinä)"
+          "neo_alert_ld": "Lähiohitushälytyksen etäisyys (Kuun etäisyyksinä)",
+          "calendar_home_only": "Kalenteri: vain kotona näkyvät taivaan tapahtumat"
         },
         "data_description": {
           "location": "Taivastapahtumat, ylilennot ja revontulet lasketaan tähän paikkaan.",

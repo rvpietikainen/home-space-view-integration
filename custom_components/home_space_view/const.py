@@ -12,6 +12,7 @@ CONF_QUAKE_NEAR_MIN = "quake_near_min"
 CONF_FLARE_MIN = "flare_min"
 CONF_NASA_KEY = "nasa_api_key"
 CONF_NEO_LD = "neo_alert_ld"
+CONF_CAL_HOME_ONLY = "calendar_home_only"
 
 DEFAULTS = {
     CONF_AURORA_MIN: 20,
@@ -21,6 +22,7 @@ DEFAULTS = {
     CONF_FLARE_MIN: "M1",
     CONF_NASA_KEY: "DEMO_KEY",
     CONF_NEO_LD: 1.0,
+    CONF_CAL_HOME_ONLY: False,
 }
 
 SWPC = "https://services.swpc.noaa.gov"

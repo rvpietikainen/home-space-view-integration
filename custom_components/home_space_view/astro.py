@@ -1,7 +1,7 @@
 """Low-precision astronomy for event timing.
 
 Sun: Astronomical Almanac low-precision formulas. Moon: main terms of Meeus, "Astronomical Algorithms" (2nd ed.)
-ch. 47. Eclipses: Meeus ch. 54 (time, type and gamma; no local circumstances for solar eclipses). Planets: Keplerian
+ch. 47. Eclipses: Meeus ch. 54 (time, type and gamma); a solar eclipse as seen from home from the full ch. 47 Moon. Planets: Keplerian
 elements of E. M. Standish, "Keplerian Elements for Approximate Positions of the Major Planets" (NASA/JPL, valid
 1800–2050). Meteor showers: IMO working list. Positions are good to a fraction of a degree and times to minutes,
 which is enough to say when to look, not for precise work.
@@ -226,6 +226,127 @@ def lunar_eclipse_visible(e: dict, lat: float, lon: float) -> dict:
     return {"moon_altitude": round(alts[2], 1), "visible": max(alts) > 0}
 
 
+# ------------------------------------------------------------------ local circumstances of a solar eclipse
+# The Moon from all of Meeus ch. 47 (tables 47.A and 47.B, about 10″), the Sun from the Almanac formula, the observer on the
+# WGS84 ellipsoid. Checked against JPL Horizons (Sun–Moon separation within 2″) and the 2027-08-02 eclipse (6 min 25 s of
+# totality at Luxor; published 6 min 23 s). Same method as the card.
+M47A = (  # D, M, M', F, Σl, Σr
+    (0, 0, 1, 0, 6288774, -20905355), (2, 0, -1, 0, 1274027, -3699111), (2, 0, 0, 0, 658314, -2955968), (0, 0, 2, 0, 213618, -569925), (0, 1, 0, 0, -185116, 48888),
+    (0, 0, 0, 2, -114332, -3149), (2, 0, -2, 0, 58793, 246158), (2, -1, -1, 0, 57066, -152138), (2, 0, 1, 0, 53322, -170733), (2, -1, 0, 0, 45758, -204586),
+    (0, 1, -1, 0, -40923, -129620), (1, 0, 0, 0, -34720, 108743), (0, 1, 1, 0, -30383, 104755), (2, 0, 0, -2, 15327, 10321), (0, 0, 1, 2, -12528, 0),
+    (0, 0, 1, -2, 10980, 79661), (4, 0, -1, 0, 10675, -34782), (0, 0, 3, 0, 10034, -23210), (4, 0, -2, 0, 8548, -21636), (2, 1, -1, 0, -7888, 24208),
+    (2, 1, 0, 0, -6766, 30824), (1, 0, -1, 0, -5163, -8379), (1, 1, 0, 0, 4987, -16675), (2, -1, 1, 0, 4036, -12831), (2, 0, 2, 0, 3994, -10445),
+    (4, 0, 0, 0, 3861, -11650), (2, 0, -3, 0, 3665, 14403), (0, 1, -2, 0, -2689, -7003), (2, 0, -1, 2, -2602, 0), (2, -1, -2, 0, 2390, 10056),
+    (1, 0, 1, 0, -2348, 6322), (2, -2, 0, 0, 2236, -9884), (0, 1, 2, 0, -2120, 5751), (0, 2, 0, 0, -2069, 0), (2, -2, -1, 0, 2048, -4950),
+    (2, 0, 1, -2, -1773, 4130), (2, 0, 0, 2, -1595, 0), (4, -1, -1, 0, 1215, -3958), (0, 0, 2, 2, -1110, 0), (3, 0, -1, 0, -892, 3258),
+    (2, 1, 1, 0, -810, 2616), (4, -1, -2, 0, 759, -1897), (0, 2, -1, 0, -713, -2117), (2, 2, -1, 0, -700, 2354), (2, 1, -2, 0, 691, 0),
+    (2, -1, 0, -2, 596, 0), (4, 0, 1, 0, 549, -1423), (0, 0, 4, 0, 537, -1117), (4, -1, 0, 0, 520, -1571), (1, 0, -2, 0, -487, -1739),
+    (2, 1, 0, -2, -399, 0), (0, 0, 2, -2, -381, -4421), (1, 1, 1, 0, 351, 0), (3, 0, -2, 0, -340, 0), (4, 0, -3, 0, 330, 0),
+    (2, -1, 2, 0, 327, 0), (0, 2, 1, 0, -323, 1165), (1, 1, -1, 0, 299, 0), (2, 0, 3, 0, 294, 0), (2, 0, -1, -2, 0, 8752),
+)
+M47B = (  # D, M, M', F, Σb
+    (0, 0, 0, 1, 5128122), (0, 0, 1, 1, 280602), (0, 0, 1, -1, 277693), (2, 0, 0, -1, 173237), (2, 0, -1, 1, 55413),
+    (2, 0, -1, -1, 46271), (2, 0, 0, 1, 32573), (0, 0, 2, 1, 17198), (2, 0, 1, -1, 9266), (0, 0, 2, -1, 8822),
+    (2, -1, 0, -1, 8216), (2, 0, -2, -1, 4324), (2, 0, 1, 1, 4200), (2, 1, 0, -1, -3359), (2, -1, -1, 1, 2463),
+    (2, -1, 0, 1, 2211), (2, -1, -1, -1, 2065), (0, 1, -1, -1, -1870), (4, 0, -1, -1, 1828), (0, 1, 0, 1, -1794),
+    (0, 0, 0, 3, -1749), (0, 1, -1, 1, -1565), (1, 0, 0, 1, -1491), (0, 1, 1, 1, -1475), (0, 1, 1, -1, -1410),
+    (0, 1, 0, -1, -1344), (1, 0, 0, -1, -1335), (0, 0, 3, 1, 1107), (4, 0, 0, -1, 1021), (4, 0, -1, 1, 833),
+    (0, 0, 1, -3, 777), (4, 0, -2, 1, 671), (2, 0, 0, -3, 607), (2, 0, 2, -1, 596), (2, -1, 1, -1, 491),
+    (2, 0, -2, 1, -451), (0, 0, 3, -1, 439), (2, 0, 2, 1, 422), (2, 0, -3, -1, 421), (2, 1, -1, 1, -366),
+    (2, 1, 0, 1, -351), (4, 0, 0, 1, 331), (2, -1, 1, 1, 315), (2, -2, 0, -1, 302), (0, 0, 1, 3, -283),
+    (2, 1, 1, -1, -229), (1, 1, 0, -1, 223), (1, 1, 0, 1, 223), (0, 1, -2, -1, -220), (2, 1, -1, -1, -220),
+    (1, 0, 1, 1, -185), (2, -1, -2, -1, 181), (0, 1, 2, 1, -177), (4, 0, -2, -1, 176), (4, -1, -1, -1, 166),
+    (1, 0, 1, -1, -164), (4, 0, 1, -1, 132), (1, 0, -1, -1, -119), (4, -1, 0, -1, 115), (2, -2, 0, 1, 107),
+)
+
+
+def moon_hi(d: float) -> dict:
+    """Geocentric Moon at d (TT days from J2000): RA/Dec of date (mean obliquity, no nutation), distance in km."""
+    T = d / 36525
+    r = lambda x: wrap360(x) * RAD  # noqa: E731
+    Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T + T ** 3 / 538841 - T ** 4 / 65194000
+    D = r(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T + T ** 3 / 545868 - T ** 4 / 113065000)
+    M = r(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T + T ** 3 / 24490000)
+    Mp = r(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T + T ** 3 / 69699 - T ** 4 / 14712000)
+    F = r(93.272095 + 483202.0175233 * T - 0.0036539 * T * T - T ** 3 / 3526000 + T ** 4 / 863310000)
+    A1, A2, A3 = r(119.75 + 131.849 * T), r(53.09 + 479264.29 * T), r(313.45 + 481266.484 * T)
+    E, L = 1 - 0.002516 * T - 0.0000074 * T * T, r(Lp)
+    sl = sr = sb = 0.0
+    for a, b, c, f, cl, cr in M47A:
+        k = E if abs(b) == 1 else E * E if abs(b) == 2 else 1
+        x = a * D + b * M + c * Mp + f * F
+        sl += cl * k * math.sin(x)
+        sr += cr * k * math.cos(x)
+    for a, b, c, f, cb in M47B:
+        k = E if abs(b) == 1 else E * E if abs(b) == 2 else 1
+        sb += cb * k * math.sin(a * D + b * M + c * Mp + f * F)
+    sl += 3958 * math.sin(A1) + 1962 * math.sin(L - F) + 318 * math.sin(A2)
+    sb += -2235 * math.sin(L) + 382 * math.sin(A3) + 175 * math.sin(A1 - F) + 175 * math.sin(A1 + F) + 127 * math.sin(L - Mp) - 115 * math.sin(L + Mp)
+    lon, lat, e = wrap360(Lp + sl / 1e6) * RAD, sb / 1e6 * RAD, (23.4392911 - 0.0130042 * T) * RAD
+    ra = wrap360(math.atan2(math.sin(lon) * math.cos(e) - math.tan(lat) * math.sin(e), math.cos(lon)) * DEG)
+    dec = math.asin(math.sin(lat) * math.cos(e) + math.cos(lat) * math.sin(e) * math.sin(lon)) * DEG
+    return {"ra": ra, "dec": dec, "dist": 385000.56 + sr / 1000}
+
+
+def _ll2v(lat: float, lon: float) -> list[float]:
+    a, b = lat * RAD, lon * RAD
+    return [math.cos(a) * math.cos(b), math.cos(a) * math.sin(b), math.sin(a)]
+
+
+def obscuration(rs: float, rm: float, sep: float) -> float:
+    """Covered fraction of the Sun's disc: circles of radii rs (Sun) and rm (Moon) with centres sep apart."""
+    if sep >= rs + rm:
+        return 0.0
+    if sep <= abs(rm - rs):
+        return 1.0 if rm >= rs else rm * rm / (rs * rs)
+    a = math.acos(max(-1.0, min(1.0, (sep * sep + rs * rs - rm * rm) / (2 * sep * rs))))
+    b = math.acos(max(-1.0, min(1.0, (sep * sep + rm * rm - rs * rs) / (2 * sep * rm))))
+    return (rs * rs * (a - math.sin(2 * a) / 2) + rm * rm * (b - math.sin(2 * b) / 2)) / (math.pi * rs * rs)
+
+
+def solar_local(t0: float, lat: float, lon: float) -> dict | None:
+    """What a place sees of the solar eclipse whose greatest phase is at t0 (ms): the partial phase with the Sun up, its
+    greatest moment, magnitude and covered fraction of the Sun, and whether it is total or annular there. None: nothing."""
+    f = lat * RAD
+    s0 = math.sin(f)
+    n = 6378.137 / math.sqrt(1 - 0.00669438 * s0 * s0)
+    obs = [n * math.cos(f) * math.cos(lon * RAD), n * math.cos(f) * math.sin(lon * RAD), n * 0.99330562 * s0]
+    up = _ll2v(lat, lon)
+
+    def at(t: float) -> dict:
+        d = days(t)
+        s, m, g = sun_pos(d), moon_hi(d + TT_UTC / 86400), gmst(d)
+        sv = [c * s["dist"] - o for c, o in zip(_ll2v(s["dec"], s["ra"] - g), obs)]
+        mv = [c * m["dist"] - o for c, o in zip(_ll2v(m["dec"], m["ra"] - g), obs)]
+        ls, lm = math.hypot(*sv), math.hypot(*mv)
+        sep = math.acos(max(-1.0, min(1.0, sum(a * b for a, b in zip(sv, mv)) / ls / lm)))
+        rs, rm = math.asin(696000 / ls), math.asin(1737.4 / lm)
+        return {"sep": sep, "rs": rs, "rm": rm, "alt": math.asin(sum(a * b for a, b in zip(sv, up)) / ls) * DEG, "mag": (rs + rm - sep) / (2 * rs), "t": t}
+
+    best = start = end = None
+    t = t0 - 4 * 36e5
+    while t <= t0 + 4 * 36e5:
+        c = at(t)
+        if c["alt"] >= -0.5 and c["mag"] > 0:
+            start = start or t
+            end = t
+            if best is None or c["mag"] > best["mag"]:
+                best = c
+        t += 60e3
+    if best is None:
+        return None
+    h = 30e3
+    while h >= 1e3:  # refine the greatest phase
+        for tt in (best["t"] - h, best["t"] + h):
+            c = at(tt)
+            if c["alt"] >= -0.5 and c["mag"] > best["mag"]:
+                best = c
+        h /= 2
+    kind = ("total" if best["rm"] > best["rs"] else "annular") if best["sep"] < abs(best["rm"] - best["rs"]) else "partial"
+    return {"local_max": best["t"], "local_start": start, "local_end": end, "local_magnitude": round(best["mag"], 3),
+            "local_obscuration": round(obscuration(best["rs"], best["rm"], best["sep"]), 4), "sun_altitude": round(best["alt"], 1), "local_type": kind}
+
+
 # name, peak solar longitude (J2000), zenithal hourly rate, radiant right ascension and declination
 METEORS = [
     ("Quadrantids", 283.15, 80, 230, 49), ("Lyrids", 32.32, 18, 271, 34), ("Eta Aquariids", 45.5, 50, 338, -1),
@@ -315,6 +436,15 @@ def planet_xyz(name: str, d: float) -> list[float]:
         (co * sO + so * cO * cI) * xp + (-so * sO + co * cO * cI) * yp,
         so * sI * xp + co * sI * yp,
     ]
+
+
+def planet_dec(name: str, t: float) -> float:
+    """Geocentric declination of a planet at t (ms), degrees."""
+    d = days(t)
+    p, e = planet_xyz(name, d), planet_xyz("earth", d)
+    g = [p[i] - e[i] for i in range(3)]
+    ob = obliq(d)
+    return math.asin((g[1] * math.sin(ob) + g[2] * math.cos(ob)) / math.sqrt(sum(x * x for x in g))) * DEG
 
 
 def oppositions(ms: float, until: float) -> list[dict]:

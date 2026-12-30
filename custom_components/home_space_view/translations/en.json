@@ -13,7 +13,8 @@
           "quake_near_min": "Nearby earthquakes from magnitude",
           "flare_min": "Solar flare event from class",
           "nasa_api_key": "NASA API key",
-          "neo_alert_ld": "Close approach alert distance (lunar distances)"
+          "neo_alert_ld": "Close approach alert distance (lunar distances)",
+          "calendar_home_only": "Calendar: only sky events visible at home"
         },
         "data_description": {
           "location": "Sky events, passes and aurora are computed for this place.",
@@ -41,7 +42,8 @@
           "quake_near_min": "Nearby earthquakes from magnitude",
           "flare_min": "Solar flare event from class",
           "nasa_api_key": "NASA API key",
-          "neo_alert_ld": "Close approach alert distance (lunar distances)"
+          "neo_alert_ld": "Close approach alert distance (lunar distances)",
+          "calendar_home_only": "Calendar: only sky events visible at home"
         },
         "data_description": {
           "location": "Sky events, passes and aurora are computed for this place.",
