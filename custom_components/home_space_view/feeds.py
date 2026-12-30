@@ -170,6 +170,24 @@ def parse_cmes(rows: list, now: datetime) -> list[dict]:
     return sorted(out, key=lambda x: x["arrival"])
 
 
+def parse_cmes_card(rows: list) -> list[dict]:
+    """Every CME of the period with a measured direction, in the short form the card draws them from (so a card with this
+    integration does not ask NASA itself, and one key's hourly limit serves both)."""
+    out = []
+    for c in rows or []:
+        an = c.get("cmeAnalyses") or []
+        a = next((x for x in an if x.get("isMostAccurate")), an[0] if an else None)
+        if not a or a.get("longitude") is None or a.get("latitude") is None or not a.get("speed") or not a.get("time21_5"):
+            continue
+        en = next((e for e in a.get("enlilList") or [] if e.get("estimatedShockArrivalTime")), None)
+        out.append({
+            "id": c.get("activityID"), "t": c.get("startTime"), "t21": a.get("time21_5"), "v": a.get("speed"), "lon": a.get("longitude"),
+            "lat": a.get("latitude"), "ha": a.get("halfAngle") or 15, "type": a.get("type"), "src": c.get("sourceLocation") or "", "link": c.get("link"),
+            "arr": en.get("estimatedShockArrivalTime") if en else None, "gb": bool(en.get("isEarthGB")) if en else False,
+        })
+    return out
+
+
 def parse_launches(d: dict, now: datetime) -> list[dict]:
     out = []
     for r in (d or {}).get("results", []):

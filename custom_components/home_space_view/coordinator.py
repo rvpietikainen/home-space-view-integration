@@ -172,7 +172,7 @@ class HomeSpaceView:
         now = dt_util.utcnow()
         url = URL_DONKI.format(start=(now - timedelta(days=10)).date().isoformat(), end=now.date().isoformat(), key=self.opt(CONF_NASA_KEY) or "DEMO_KEY")
         rows = await self._json(url)
-        return {"list": feeds.parse_cmes(rows, now)}
+        return {"list": feeds.parse_cmes(rows, now), "card": feeds.parse_cmes_card(rows)}
 
     async def _launches(self) -> dict:
         return {"list": feeds.parse_launches(await self._json(URL_LL2), dt_util.utcnow())}

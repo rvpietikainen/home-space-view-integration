@@ -117,7 +117,7 @@ SENSORS: tuple[HSVSensorDescription, ...] = (
     ),
     HSVSensorDescription(
         key="cme_arrival", source="cme", device_class=SensorDeviceClass.TIMESTAMP, value=lambda d, h: (_cme(d, h) or {}).get("arrival"),
-        attrs=lambda d, h: {k: _iso(v) for k, v in (_cme(d, h) or {}).items() if k != "arrival"} | {"model": "WSA-Enlil", "typical_error_hours": 10},
+        attrs=lambda d, h: {k: _iso(v) for k, v in (_cme(d, h) or {}).items() if k != "arrival"} | {"model": "WSA-Enlil", "typical_error_hours": 10, "cmes": d.get("card") or []},
     ),
     HSVSensorDescription(
         key="earthquake", source="quakes", suggested_display_precision=1,
@@ -148,6 +148,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddC
 
 class HSVSensor(HSVEntity, SensorEntity):
     entity_description: HSVSensorDescription
+    _unrecorded_attributes = frozenset({"cmes"})  # the card's list of CMEs: no need to keep it in the history
 
     def __init__(self, hsv: HomeSpaceView, desc: HSVSensorDescription) -> None:
         super().__init__(hsv, hsv.coordinators[desc.source], desc.key, "sensor")

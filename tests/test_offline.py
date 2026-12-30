@@ -76,6 +76,12 @@ def test_sgp4_matches_reference():
 
 
 def test_feeds():
+    cme = [{"activityID": "2026-12-28T10:00:00-CME-001", "startTime": "2026-12-28T10:00Z", "sourceLocation": "N10W20", "link": "x",
+            "cmeAnalyses": [{"isMostAccurate": True, "time21_5": "2026-12-28T12:00Z", "speed": 900, "longitude": -20, "latitude": 10, "halfAngle": 30, "type": "C",
+                             "enlilList": [{"estimatedShockArrivalTime": "2026-12-30T14:00Z", "isEarthGB": True}]}]},
+           {"activityID": "no-analysis", "startTime": "2026-12-28T11:00Z", "cmeAnalyses": []}]
+    card = feeds.parse_cmes_card(cme)
+    assert len(card) == 1 and card[0]["v"] == 900 and card[0]["arr"] == "2026-12-30T14:00Z" and card[0]["gb"] is True and card[0]["ha"] == 30, card
     assert feeds.flare_value("X1.0") > feeds.flare_value("M9.9") > feeds.flare_value("M1") > feeds.flare_value("C9.9")
     g = bytearray(360 * 181)
     g[(65 + 90) * 360 + 25] = 50

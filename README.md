@@ -37,7 +37,7 @@ key from [api.nasa.gov](https://api.nasa.gov) avoids running out.
 | `sensor.home_space_view_solar_wind_speed` | km/s | |
 | `sensor.home_space_view_imf_bz` | nT | southward (negative) Bz feeds aurora |
 | `sensor.home_space_view_aurora_chance` | % | see below |
-| `sensor.home_space_view_cme_arrival` | time | WSA-Enlil model estimate; typically off by ±10 h |
+| `sensor.home_space_view_cme_arrival` | time | WSA-Enlil model estimate; typically off by ±10 h. Attribute `cmes`: every CME of the last 10 days with a measured direction, which the card draws from instead of asking NASA itself (not kept in the history) |
 | `sensor.home_space_view_earthquake` | magnitude of the latest matching quake | place, time, depth, distance, tsunami flag, link |
 | `sensor.home_space_view_iss_pass` | start of the next visible ISS pass | directions, highest point, estimated magnitude, minutes |
 | `sensor.home_space_view_next_eclipse` | time of the next eclipse | kind, type; for lunar eclipses whether the Moon is up at home |
