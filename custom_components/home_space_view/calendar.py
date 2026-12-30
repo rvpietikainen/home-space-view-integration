@@ -50,6 +50,19 @@ T = {
 SOUTH_SEASONS = {"fi": {0: "Syyspäiväntasaus", 90: "Talvipäivänseisaus", 180: "Kevätpäiväntasaus", 270: "Kesäpäivänseisaus"}}
 
 
+def _sigma(t: str | None, fi: bool) -> str:
+    """JPL's 3-sigma time uncertainty, '< 00:01', 'HH:MM' or 'D_HH:MM', in words."""
+    if not t:
+        return "?"
+    if t.strip().startswith("<"):
+        return "alle minuutin" if fi else "under a minute"
+    d, _, hm = t.strip().rpartition("_")
+    h, _, m = hm.partition(":")
+    parts = [(int(d), "vrk" if fi else "d")] if d else []
+    parts += [(int(h), "h"), (int(m), "min")]
+    return " ".join(f"{n} {u}" for n, u in parts if n) or ("alle minuutin" if fi else "under a minute")
+
+
 def _dt(ms: float) -> datetime:
     return datetime.fromtimestamp(ms / 1000, timezone.utc)
 
@@ -123,8 +136,9 @@ class SkyCalendar(CalendarEntity):
             size = (L["size_known"].format(a=x["diameter_m"]) if x["diameter_m"] else
                     L["size_est"].format(a=x["diameter_min_m"], b=x["diameter_max_m"]) if x["diameter_min_m"] else "")
             dd = f'{x["distance_ld"]:.2f}'.replace(".", "," if fi else ".")
+            v = f'{x["speed_km_s"]:.1f}'.replace(".", "," if fi else ".")
             out.append(CalendarEvent(start=x["time"], end=x["time"] + timedelta(minutes=1), summary=L["neo"].format(n=x["name"], d=dd),
-                                     description=L["neo_note"].format(km=f'{x["distance_km"]:,}'.replace(",", " "), d=dd, v=x["speed_km_s"], size=size, s=x["time_uncertainty"] or "?"),
+                                     description=L["neo_note"].format(km=f'{x["distance_km"]:,}'.replace(",", " "), d=dd, v=v, size=size, s=_sigma(x["time_uncertainty"], fi)),
                                      uid=f'neo-{x["designation"]}-{x["time"]:%Y%m%d}'))
 
         def key(ev: CalendarEvent):
