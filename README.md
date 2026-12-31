@@ -17,8 +17,8 @@ No account is needed. All sources are public:
 
 ## Install
 
-*Settings → Marketplace → Add from link* → `rvpietikainen/home-space-view-integration` (type *Integration*) → install.
-On Home Assistant 2026.10 or older use HACS instead: ⋮ → *Custom repositories* → this repository, category *Integration*.
+*Settings → Marketplace* → search for **Home Space View** → pick the one of type *Integration* → install.
+It is in the default list, so there is no repository to add first. On Home Assistant 2026.10 or older, search for it in HACS instead.
 Restart Home Assistant, then *Settings → Devices & services → Add integration* → **Home Space View**.
 
 Options: the place to compute for (default: home), an optional weather entity for cloud cover, the aurora threshold,
