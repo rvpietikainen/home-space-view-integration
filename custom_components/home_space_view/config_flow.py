@@ -37,7 +37,7 @@ def _schema(hass, cur: dict[str, Any]) -> vol.Schema:
             selector.SelectSelectorConfig(options=["C1", "M1", "M5", "X1", "X10"], mode=selector.SelectSelectorMode.DROPDOWN)),
         vol.Required(CONF_NEO_LD, default=cur.get(CONF_NEO_LD, DEFAULTS[CONF_NEO_LD])): _num(0.05, 10, 0.05),
         vol.Required(CONF_CAL_HOME_ONLY, default=cur.get(CONF_CAL_HOME_ONLY, DEFAULTS[CONF_CAL_HOME_ONLY])): selector.BooleanSelector(),
-        vol.Required(CONF_NASA_KEY, default=cur.get(CONF_NASA_KEY, DEFAULTS[CONF_NASA_KEY])): selector.TextSelector(),
+        vol.Required(CONF_NASA_KEY, default=cur.get(CONF_NASA_KEY, DEFAULTS[CONF_NASA_KEY])): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
     })
 
 
