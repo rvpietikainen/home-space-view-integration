@@ -184,5 +184,3 @@ Algorithms; E. M. Standish, Keplerian Elements for Approximate Positions of the 
 MIT licence.
 
 Built with Claude Code (Anthropic's AI coding assistant), directed and tested by the author.
-
-If it brightens your dashboard, you can [buy me a coffee on Ko-fi](https://ko-fi.com/ravpie) ☕
